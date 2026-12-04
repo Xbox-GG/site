@@ -143,6 +143,8 @@ $("loginForm").addEventListener("submit", async (event) => {
       body: JSON.stringify({ email: $("loginEmail").value, password: $("loginPassword").value })
     });
     showProfile(user);
+    const next = new URLSearchParams(location.search).get("next");
+    if (next && next.startsWith("/") && !next.startsWith("//")) location.href = next;
   } catch (error) { showMessage("authMessage", error.message); }
 });
 $("registerForm").addEventListener("submit", async (event) => {
