@@ -155,6 +155,8 @@ $("registerForm").addEventListener("submit", async (event) => {
       body: JSON.stringify({ name: $("registerName").value, email: $("registerEmail").value, password: $("registerPassword").value })
     });
     showProfile(user);
+    const next = new URLSearchParams(location.search).get("next");
+    if (next && next.startsWith("/") && !next.startsWith("//")) location.href = next;
   } catch (error) { showMessage("authMessage", error.message); }
 });
 request("/api/me")
