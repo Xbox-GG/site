@@ -25,6 +25,8 @@ function showProfile(user) {
   $("profileRole").textContent = user.role === "admin" ? "Администратор" : "Пользователь";
   $("profileDate").textContent = "С " + new Date(user.createdAt).toLocaleDateString("ru-RU");
   $("name").value = user.name;
+  $("adminLink").hidden = user.role !== "admin";
+  loadBookings();
 }
 
 $("profileForm").addEventListener("submit", async (event) => {
@@ -81,6 +83,42 @@ $("logout").addEventListener("click", async () => {
     showMessage("profileMessage", error.message);
   }
 });
+
+async function loadBookings() {
+  const root = $("bookingsList");
+  try {
+    const { bookings } = await request("/api/me/bookings");
+    if (!bookings.length) {
+      root.className = "empty";
+      root.textContent = "Заявок пока нет. Перейди в каталог и выбери время аренды.";
+      return;
+    }
+    root.className = "";
+    const labels = { pending: "Ожидает подтверждения", confirmed: "Подтверждена", rejected: "Отклонена", cancelled: "Отменена", completed: "Завершена" };
+    const payments = { unpaid: "Ожидает оплаты", paid: "Оплачено", refunded: "Возврат" };
+    root.innerHTML = bookings.map((b) => {
+      const date = new Date(b.starts_at).toLocaleString("ru-RU", { timeZone: b.timezone, dateStyle: "medium", timeStyle: "short" });
+      return '<article class="booking"><h3>Заявка #' + b.id + ' · ' + date + '</h3>' +
+        '<p>' + escapeHtml(b.console_name) + (b.game_title ? ' · ' + escapeHtml(b.game_title) : '') + '</p>' +
+        '<p>' + (b.duration_minutes / 60) + ' ч · ' + Number(b.total_amount).toLocaleString("ru-RU") + ' ' + escapeHtml(b.currency) + '</p>' +
+        '<p class="status">' + labels[b.status] + ' · ' + payments[b.payment_status] + '</p>' +
+        (b.promo_code ? '<p>Промокод: ' + escapeHtml(b.promo_code) + '</p>' : '') +
+        (b.status === "pending" ? '<button class="logout" type="button" data-cancel="' + b.id + '">Отменить заявку</button>' : '') +
+        '</article>';
+    }).join("");
+    root.querySelectorAll("[data-cancel]").forEach((button) => button.addEventListener("click", async () => {
+      if (!confirm("Отменить заявку #" + button.dataset.cancel + "?")) return;
+      try { await request("/api/bookings/" + button.dataset.cancel + "/cancel", { method: "POST", body: "{}" }); loadBookings(); }
+      catch (error) { showMessage("profileMessage", error.message); }
+    }));
+  } catch (error) {
+    root.className = "empty";
+    root.textContent = error.message;
+  }
+}
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
+}
 
 request("/api/me")
   .then(({ user }) => showProfile(user))
