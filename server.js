@@ -14,8 +14,13 @@ const jwtSecret = process.env.JWT_SECRET;
 if (!databaseUrl) throw new Error("DATABASE_URL environment variable is required");
 if (!jwtSecret || jwtSecret.length < 32) throw new Error("Set JWT_SECRET to a random string of at least 32 characters");
 
+// pg-connection-string can override the explicit SSL options when sslmode is present.
+// Remove that query parameter and let pg use the TLS settings below.
+const normalizedDatabaseUrl = new URL(databaseUrl);
+normalizedDatabaseUrl.searchParams.delete("sslmode");
+
 const pool = new Pool({
-  connectionString: databaseUrl,
+  connectionString: normalizedDatabaseUrl.toString(),
   ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false
 });
 
