@@ -70,10 +70,10 @@ async function requireAuth(req, res, next) {
     if (!token) return res.status(401).json({ error: "Войдите в аккаунт." });
     const payload = jwt.verify(token, jwtSecret);
     const result = await pool.query(
-      "SELECT id, name, email, role, created_at FROM public.users WHERE id = $1",
+      "SELECT id, name, email, role, is_active, created_at FROM public.users WHERE id = $1",
       [payload.sub]
     );
-    if (!result.rowCount) return res.status(401).json({ error: "Аккаунт не найден." });
+    if (!result.rowCount || !result.rows[0].is_active) return res.status(401).json({ error: "Аккаунт заблокирован или не найден." });
     req.user = result.rows[0];
     return next();
   } catch {
@@ -116,11 +116,11 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
     const email = cleanText(req.body.email, 254).toLowerCase();
     const password = String(req.body.password || "");
     const result = await pool.query(
-      "SELECT id,name,email,password_hash,role,created_at FROM public.users WHERE email=$1",
+      "SELECT id,name,email,password_hash,role,is_active,created_at FROM public.users WHERE email=$1",
       [email]
     );
     const user = result.rows[0];
-    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    if (!user || !user.is_active || !(await bcrypt.compare(password, user.password_hash))) {
       return res.status(401).json({ error: "Неверный email или пароль." });
     }
     issueToken(user, res);
@@ -332,6 +332,51 @@ app.get("/api/admin/overview", ...adminOnly, async (_req, res) => {
     console.error("Admin overview error:", error);
     res.status(500).json({ error: "Не удалось загрузить панель администратора." });
   }
+});
+app.get("/api/admin/users", ...adminOnly, async (req, res) => {
+  try {
+    const q = cleanText(req.query.q, 100);
+    const result = await pool.query(
+      "SELECT u.id,u.name,u.email,u.role,u.is_active,u.created_at,COUNT(b.id)::int AS bookings_count FROM public.users u LEFT JOIN public.bookings b ON b.user_id=u.id WHERE ($1='' OR u.name ILIKE '%'||$1||'%' OR u.email ILIKE '%'||$1||'%') GROUP BY u.id ORDER BY u.created_at DESC LIMIT 500",
+      [q]
+    );
+    res.json({ users: result.rows });
+  } catch (error) {
+    console.error("Admin users error:", error);
+    res.status(500).json({ error: "Не удалось загрузить пользователей." });
+  }
+});
+app.patch("/api/admin/users/:id", ...adminOnly, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!validId(id)) return res.status(400).json({ error: "Некорректный ID пользователя." });
+  if (id === Number(req.user.id)) return res.status(400).json({ error: "Нельзя изменить собственную роль или заблокировать свой аккаунт." });
+  const role = req.body.role;
+  const isActive = req.body.isActive;
+  if (role !== undefined && !["user","admin"].includes(role)) return res.status(400).json({ error: "Некорректная роль." });
+  if (isActive !== undefined && typeof isActive !== "boolean") return res.status(400).json({ error: "Некорректный статус аккаунта." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const target = await client.query("SELECT id,role,is_active FROM public.users WHERE id=$1 FOR UPDATE", [id]);
+    if (!target.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ error: "Пользователь не найден." }); }
+    const current = target.rows[0];
+    const nextRole = role === undefined ? current.role : role;
+    const nextActive = isActive === undefined ? current.is_active : isActive;
+    if (current.role === "admin" && (nextRole !== "admin" || !nextActive)) {
+      const admins = await client.query("SELECT COUNT(*)::int AS count FROM public.users WHERE role='admin' AND is_active=true");
+      if (admins.rows[0].count <= 1) { await client.query("ROLLBACK"); return res.status(409).json({ error: "Нельзя отключить последнего активного администратора." }); }
+    }
+    const updated = await client.query(
+      "UPDATE public.users SET role=$1,is_active=$2 WHERE id=$3 RETURNING id,name,email,role,is_active,created_at",
+      [nextRole,nextActive,id]
+    );
+    await client.query("COMMIT");
+    res.json({ user: updated.rows[0] });
+  } catch (error) {
+    await client.query("ROLLBACK").catch(()=>{});
+    console.error("Admin user update error:", error);
+    res.status(500).json({ error: "Не удалось обновить аккаунт." });
+  } finally { client.release(); }
 });
 app.post("/api/admin/games", ...adminOnly, async (req, res) => {
   try {
