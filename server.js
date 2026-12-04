@@ -215,6 +215,9 @@ app.post("/api/bookings", requireAuth, async (req, res) => {
     const durationMinutes = Number(req.body.durationMinutes);
     const promoText = cleanText(req.body.promoCode, 32).toUpperCase();
     const comment = cleanText(req.body.comment, 500);
+    const telegramContact = cleanText(req.body.telegramContact, 100);
+    const vkContact = cleanText(req.body.vkContact, 100);
+    if ((req.body.telegramContact && !telegramContact) || (req.body.vkContact && !vkContact)) return res.status(400).json({ error: "Проверьте контактную информацию." });
     if (!validId(consoleId) || !timeRegex.test(startLocal) || !Number.isInteger(durationMinutes)) {
       return res.status(400).json({ error: "Проверьте выбранную консоль, дату и продолжительность." });
     }
@@ -274,8 +277,8 @@ app.post("/api/bookings", requireAuth, async (req, res) => {
     }
     const total = Math.max(0, money(subtotal - discount));
     const inserted = await client.query(
-      "INSERT INTO public.bookings (user_id,console_id,game_id,starts_at,ends_at,duration_minutes,hourly_price,subtotal,discount_amount,total_amount,promo_code_id,promo_code,comment) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id,status,payment_status,starts_at,ends_at,duration_minutes,total_amount",
-      [req.user.id, consoleId, gameId, startAt, endAt, durationMinutes, consoleData.hourly_price, subtotal, discount, total, promo?.id || null, promo?.code || null, comment]
+      "INSERT INTO public.bookings (user_id,console_id,game_id,starts_at,ends_at,duration_minutes,hourly_price,subtotal,discount_amount,total_amount,promo_code_id,promo_code,comment,telegram_contact,vk_contact) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id,status,payment_status,starts_at,ends_at,duration_minutes,total_amount",
+      [req.user.id, consoleId, gameId, startAt, endAt, durationMinutes, consoleData.hourly_price, subtotal, discount, total, promo?.id || null, promo?.code || null, comment, telegramContact || null, vkContact || null]
     );
     await client.query("COMMIT");
     res.status(201).json({ booking: inserted.rows[0], paymentInstructions: (await pool.query("SELECT payment_instructions FROM public.site_settings WHERE id=1")).rows[0]?.payment_instructions || "" });
@@ -291,7 +294,7 @@ app.post("/api/bookings", requireAuth, async (req, res) => {
 app.get("/api/me/bookings", requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
-      "SELECT b.id,b.starts_at,b.ends_at,b.duration_minutes,b.total_amount,b.discount_amount,b.promo_code,b.status,b.payment_status,b.comment,b.created_at,c.name AS console_name,g.title AS game_title,s.currency,s.timezone FROM public.bookings b JOIN public.consoles c ON c.id=b.console_id LEFT JOIN public.games g ON g.id=b.game_id CROSS JOIN public.site_settings s WHERE b.user_id=$1 ORDER BY b.starts_at DESC LIMIT 100",
+      "SELECT b.id,b.starts_at,b.ends_at,b.duration_minutes,b.total_amount,b.discount_amount,b.promo_code,b.status,b.payment_status,b.comment,b.telegram_contact,b.vk_contact,b.created_at,c.name AS console_name,g.title AS game_title,s.currency,s.timezone FROM public.bookings b JOIN public.consoles c ON c.id=b.console_id LEFT JOIN public.games g ON g.id=b.game_id CROSS JOIN public.site_settings s WHERE b.user_id=$1 ORDER BY b.starts_at DESC LIMIT 100",
       [req.user.id]
     );
     res.json({ bookings: result.rows });
