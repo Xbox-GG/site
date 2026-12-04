@@ -14,6 +14,23 @@ a{color:var(--green);text-decoration:none}.shell{width:min(100%,920px);margin:au
 <header class="top"><a class="brand" href="/">XBOX <span>GG</span></a><div class="actions"><a class="back" href="/catalog.html">Каталог игр</a><a class="back" href="/">← На главную</a></div></header>
 <section class="welcome"><h1>Личный кабинет</h1><p>Управляй своим аккаунтом Xbox GG.</p></section>
 <div id="loading" class="panel">Загружаем профиль…</div>
+<section id="auth" class="panel" hidden>
+  <h2 id="authTitle">Войти в Xbox GG</h2>
+  <p class="muted">Войди в аккаунт или создай новый, чтобы оформлять аренду и отслеживать заявки.</p>
+  <div class="actions"><button class="logout" id="loginTab" type="button">Вход</button><button class="logout" id="registerTab" type="button">Регистрация</button></div>
+  <form id="loginForm">
+    <label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="email" required>
+    <label for="loginPassword">Пароль</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+    <button class="submit" type="submit">Войти</button>
+  </form>
+  <form id="registerForm" hidden>
+    <label for="registerName">Имя</label><input id="registerName" minlength="2" maxlength="40" required autocomplete="name">
+    <label for="registerEmail">Email</label><input id="registerEmail" type="email" required autocomplete="email">
+    <label for="registerPassword">Пароль (не менее 10 символов)</label><input id="registerPassword" type="password" minlength="10" maxlength="128" required autocomplete="new-password">
+    <button class="submit" type="submit">Создать аккаунт</button>
+  </form>
+  <div class="message" id="authMessage" role="status" aria-live="polite"></div>
+</section>
 <div id="account" class="layout" hidden>
 <section class="panel">
 <h2>Мой профиль</h2>
