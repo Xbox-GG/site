@@ -19,6 +19,7 @@ function showMessage(id, message, ok = false) {
 
 function showProfile(user) {
   $("loading").hidden = true;
+  $("auth").hidden = true;
   $("account").hidden = false;
   $("profileName").textContent = user.name;
   $("profileEmail").textContent = user.email;
@@ -120,6 +121,40 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
 }
 
+function showAuth(mode = "login") {
+  $("loading").hidden = true;
+  $("account").hidden = true;
+  $("auth").hidden = false;
+  const registering = mode === "register";
+  $("loginForm").hidden = registering;
+  $("registerForm").hidden = !registering;
+  $("authTitle").textContent = registering ? "Создать аккаунт" : "Войти в Xbox GG";
+  $("loginTab").style.borderColor = registering ? "var(--line)" : "var(--green)";
+  $("registerTab").style.borderColor = registering ? "var(--green)" : "var(--line)";
+  showMessage("authMessage", "");
+}
+$("loginTab").addEventListener("click", () => showAuth("login"));
+$("registerTab").addEventListener("click", () => showAuth("register"));
+$("loginForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const { user } = await request("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email: $("loginEmail").value, password: $("loginPassword").value })
+    });
+    showProfile(user);
+  } catch (error) { showMessage("authMessage", error.message); }
+});
+$("registerForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const { user } = await request("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ name: $("registerName").value, email: $("registerEmail").value, password: $("registerPassword").value })
+    });
+    showProfile(user);
+  } catch (error) { showMessage("authMessage", error.message); }
+});
 request("/api/me")
   .then(({ user }) => showProfile(user))
-  .catch(() => { location.href = "/account.html"; });
+  .catch(() => showAuth("login"));
