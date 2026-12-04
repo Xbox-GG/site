@@ -422,8 +422,10 @@ app.post("/api/admin/promos", ...adminOnly, async (req, res) => {
     const value = Number(req.body.discountValue);
     const maxUses = req.body.maxUses ? Number(req.body.maxUses) : null;
     const perUser = Number(req.body.maxUsesPerUser || 1);
-    if (code.length < 3 || !["percent","fixed"].includes(type) || !Number.isFinite(value) || value <= 0 || (type === "percent" && value > 100) || (maxUses !== null && (!Number.isInteger(maxUses) || maxUses < 1)) || !Number.isInteger(perUser) || perUser < 1) return res.status(400).json({ error: "Проверьте параметры промокода." });
-    const result = await pool.query("INSERT INTO public.promo_codes (code,discount_type,discount_value,max_uses,max_uses_per_user,is_active) VALUES ($1,$2,$3,$4,$5,true) RETURNING *", [code,type,value,maxUses,perUser]);
+    const startsAt = req.body.startsAt ? new Date(req.body.startsAt) : null;
+    const endsAt = req.body.endsAt ? new Date(req.body.endsAt) : null;
+    if (code.length < 3 || !["percent","fixed"].includes(type) || !Number.isFinite(value) || value <= 0 || (type === "percent" && value > 100) || (maxUses !== null && (!Number.isInteger(maxUses) || maxUses < 1)) || !Number.isInteger(perUser) || perUser < 1 || (startsAt && Number.isNaN(startsAt.getTime())) || (endsAt && Number.isNaN(endsAt.getTime())) || (startsAt && endsAt && endsAt <= startsAt)) return res.status(400).json({ error: "Проверьте параметры промокода и срок его действия." });
+    const result = await pool.query("INSERT INTO public.promo_codes (code,discount_type,discount_value,starts_at,ends_at,max_uses,max_uses_per_user,is_active) VALUES ($1,$2,$3,$4,$5,$6,$7,true) RETURNING *", [code,type,value,startsAt,endsAt,maxUses,perUser]);
     res.status(201).json({ promo: result.rows[0] });
   } catch (error) { res.status(error.code === "23505" ? 409 : 500).json({ error: error.code === "23505" ? "Такой промокод уже существует." : "Не удалось создать промокод." }); }
 });
