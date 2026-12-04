@@ -104,6 +104,8 @@ async function loadBookings() {
         '<p>' + (b.duration_minutes / 60) + ' ч · ' + Number(b.total_amount).toLocaleString("ru-RU") + ' ' + escapeHtml(b.currency) + '</p>' +
         '<p class="status">' + labels[b.status] + ' · ' + payments[b.payment_status] + '</p>' +
         (b.promo_code ? '<p>Промокод: ' + escapeHtml(b.promo_code) + '</p>' : '') +
+        (b.telegram_contact ? '<p>Telegram: ' + escapeHtml(b.telegram_contact) + '</p>' : '') +
+        (b.vk_contact ? '<p>VK: ' + escapeHtml(b.vk_contact) + '</p>' : '') +
         (b.status === "pending" ? '<button class="logout" type="button" data-cancel="' + b.id + '">Отменить заявку</button>' : '') +
         '</article>';
     }).join("");
