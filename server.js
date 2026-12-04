@@ -230,7 +230,7 @@ app.post("/api/bookings", requireAuth, async (req, res) => {
     const settings = settingsResult.rows[0] || { timezone: "Europe/Moscow", booking_step_minutes: 30 };
     if (durationMinutes % settings.booking_step_minutes !== 0) throw Object.assign(new Error("Продолжительность должна соответствовать шагу бронирования."), { status: 400 });
     const startResult = await client.query(
-      "SELECT ($1::timestamp AT TIME ZONE $2) AS starts_at, EXTRACT(DOW FROM $1::timestamp)::int AS weekday, $1::timestamp::time AS local_time, ($1::timestamp + ($3::int * INTERVAL '1 minute'))::time AS local_end_time, ($1::timestamp + ($3::int * INTERVAL '1 minute'))::date AS local_end_date, $1::timestamp::date AS local_date",
+      "SELECT ($1::timestamp AT TIME ZONE $2) AS starts_at, EXTRACT(DOW FROM $1::timestamp)::int AS weekday, to_char($1::timestamp,'HH24:MI:SS') AS local_time, to_char($1::timestamp + ($3::int * INTERVAL '1 minute'),'HH24:MI:SS') AS local_end_time, to_char(($1::timestamp + ($3::int * INTERVAL '1 minute'))::date,'YYYY-MM-DD') AS local_end_date, to_char($1::timestamp::date,'YYYY-MM-DD') AS local_date",
       [startLocal, settings.timezone, durationMinutes]
     );
     const startInfo = startResult.rows[0];
@@ -239,13 +239,11 @@ app.post("/api/bookings", requireAuth, async (req, res) => {
     if (new Date(startAt).getTime() <= Date.now()) throw Object.assign(new Error("Нельзя оформить бронь на прошедшее время."), { status: 400 });
     const hoursResult = await client.query("SELECT * FROM public.opening_hours WHERE weekday=$1", [startInfo.weekday]);
     const hours = hoursResult.rows[0];
-    const localEndDay = new Date(String(startInfo.local_end_date).slice(0,10) + "T00:00:00Z").getUTCDate();
-    const localStartDay = new Date(String(startInfo.local_date).slice(0,10) + "T00:00:00Z").getUTCDate();
     const withinHours = hours && !hours.is_closed &&
       String(startInfo.local_time) >= String(hours.open_time) &&
       String(startInfo.local_end_time) <= String(hours.close_time) &&
-      String(startInfo.local_date).slice(0,10) === String(startInfo.local_end_date).slice(0,10);
-    if (!withinHours || localEndDay !== localStartDay) throw Object.assign(new Error("Выбранное время выходит за рамки рабочего расписания."), { status: 400 });
+      startInfo.local_date === startInfo.local_end_date;
+    if (!withinHours) throw Object.assign(new Error("Выбранное время выходит за рамки рабочего расписания."), { status: 400 });
     let game = null;
     if (gameId) {
       const gameResult = await client.query("SELECT id,title FROM public.games WHERE id=$1 AND is_active=true", [gameId]);
