@@ -2,29 +2,40 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b09">
-<title>Аккаунт — Xbox GG</title>
+<title>Личный кабинет — Xbox GG</title>
 <style>
 :root{color-scheme:dark;--bg:#080b09;--panel:#101713;--green:#8bf34a;--muted:#a4b0a7;--line:rgba(180,255,190,.14);--white:#f5f8f5}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#5bba3420,transparent 48%),var(--bg);color:var(--white);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px}
-a{color:var(--green);text-decoration:none}.shell{width:min(100%,460px)}.brand{display:block;text-align:center;font-size:21px;font-weight:950;letter-spacing:.06em;margin-bottom:26px}.brand span{color:var(--green)}.panel{background:linear-gradient(145deg,#151e18,#0e140f);border:1px solid var(--line);border-radius:24px;padding:30px;box-shadow:0 25px 80px #0008}h1{font-size:29px;letter-spacing:-.04em;margin:0 0 8px}.sub{color:var(--muted);font-size:14px;margin:0 0 24px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px;background:#080d09;padding:5px;border-radius:12px}.tabs button{border:0;border-radius:9px;background:transparent;color:var(--muted);padding:11px;font-weight:800;cursor:pointer}.tabs button.active{background:#1b2b1d;color:var(--green)}label{display:block;font-size:13px;font-weight:750;margin:15px 0 7px}input{width:100%;background:#080d09;border:1px solid var(--line);border-radius:11px;padding:14px;color:white;font:inherit;outline:none}input:focus{border-color:var(--green)}.submit{width:100%;border:0;border-radius:999px;background:var(--green);color:#0b1109;font-weight:900;padding:15px;margin-top:22px;cursor:pointer}.submit:disabled{opacity:.6;cursor:wait}.message{min-height:22px;color:#ff9b9b;font-size:13px;margin-top:13px}.message.ok{color:var(--green)}.back{text-align:center;color:var(--muted);font-size:13px;margin-top:20px}.profile{display:none}.profile-card{border:1px solid var(--line);background:#080d09;border-radius:14px;padding:16px;margin:18px 0}.profile-card p{margin:7px 0;color:var(--muted);font-size:14px}.logout{background:transparent;border:1px solid var(--line);border-radius:999px;color:white;padding:12px 18px;cursor:pointer}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#5bba3420,transparent 48%),var(--bg);color:var(--white);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 18px}
+a{color:var(--green);text-decoration:none}.shell{width:min(100%,920px);margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin:0 0 28px}.brand{font-size:21px;font-weight:950;letter-spacing:.06em}.brand span{color:var(--green)}.back{color:var(--muted);font-size:13px}.welcome{margin:0 0 24px}.welcome h1{font-size:clamp(30px,5vw,42px);letter-spacing:-.05em;margin:0 0 7px}.welcome p{color:var(--muted);margin:0}.layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{background:linear-gradient(145deg,#151e18,#0e140f);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 20px 65px #0005}.panel h2{font-size:18px;margin:0 0 18px}.profile-card{border:1px solid var(--line);background:#080d09;border-radius:14px;padding:16px;margin-bottom:18px}.profile-card p{margin:8px 0;color:var(--muted);font-size:14px;overflow-wrap:anywhere}.profile-card strong{font-size:19px}.meta{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}label{display:block;font-size:13px;font-weight:750;margin:14px 0 7px}input{width:100%;background:#080d09;border:1px solid var(--line);border-radius:11px;padding:13px;color:white;font:inherit;outline:none}input:focus{border-color:var(--green)}.submit,.logout{border:0;border-radius:999px;padding:13px 18px;font-weight:900;cursor:pointer}.submit{width:100%;background:var(--green);color:#0b1109;margin-top:17px}.submit:disabled{opacity:.6;cursor:wait}.logout{background:transparent;border:1px solid var(--line);color:white}.message{min-height:19px;color:#ff9b9b;font-size:13px;margin-top:10px}.message.ok{color:var(--green)}.muted{color:var(--muted);font-size:14px;line-height:1.6}.history{grid-column:1/-1}.empty{border:1px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--muted);font-size:14px}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+@media(max-width:680px){.layout{grid-template-columns:1fr}.history{grid-column:auto}.top{align-items:flex-start}.back{max-width:130px;text-align:right}}
 </style>
 </head>
 <body><main class="shell">
-<a class="brand" href="/">XBOX <span>GG</span></a>
-<section class="panel" id="authPanel">
-<h1 id="heading">Твой аккаунт</h1><p class="sub" id="subtitle">Войди или создай аккаунт Xbox GG.</p>
-<div class="tabs"><button class="active" id="loginTab" type="button">Войти</button><button id="registerTab" type="button">Регистрация</button></div>
-<form id="authForm">
-<div id="nameField" hidden><label for="name">Имя</label><input id="name" name="name" autocomplete="name" minlength="2" maxlength="40"></div>
-<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
-<label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required>
-<button class="submit" id="submit" type="submit">Войти</button><div class="message" id="message" role="status" aria-live="polite"></div>
+<header class="top"><a class="brand" href="/">XBOX <span>GG</span></a><a class="back" href="/">← На главную</a></header>
+<section class="welcome"><h1>Личный кабинет</h1><p>Управляй своим аккаунтом Xbox GG.</p></section>
+<div id="loading" class="panel">Загружаем профиль…</div>
+<div id="account" class="layout" hidden>
+<section class="panel">
+<h2>Мой профиль</h2>
+<div class="profile-card"><strong id="profileName"></strong><p id="profileEmail"></p><div class="meta"><span id="profileRole"></span><span id="profileDate"></span></div></div>
+<form id="profileForm">
+<label for="name">Имя пользователя</label><input id="name" name="name" minlength="2" maxlength="40" required>
+<button class="submit" id="saveProfile" type="submit">Сохранить имя</button><div class="message" id="profileMessage" role="status" aria-live="polite"></div>
+</form>
+<div class="actions"><button class="logout" id="logout" type="button">Выйти из аккаунта</button></div>
+</section>
+<section class="panel">
+<h2>Безопасность</h2>
+<form id="passwordForm">
+<label for="currentPassword">Текущий пароль</label><input id="currentPassword" type="password" autocomplete="current-password" required>
+<label for="newPassword">Новый пароль</label><input id="newPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
+<label for="confirmPassword">Повтори новый пароль</label><input id="confirmPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
+<button class="submit" id="savePassword" type="submit">Изменить пароль</button><div class="message" id="passwordMessage" role="status" aria-live="polite"></div>
 </form>
 </section>
-<section class="panel profile" id="profilePanel">
-<h1>Личный кабинет</h1><p class="sub">Добро пожаловать в Xbox GG.</p>
-<div class="profile-card"><strong id="profileName"></strong><p id="profileEmail"></p><p>Роль: <span id="profileRole"></span></p><p id="profileDate"></p></div>
-<button class="logout" id="logout" type="button">Выйти из аккаунта</button><div class="message" id="profileMessage"></div>
+<section class="panel history">
+<h2>История аренд</h2>
+<div class="empty">Пока здесь пусто. Когда подключим систему бронирования, твои заявки и завершённые игровые сессии будут отображаться в этом разделе.</div>
 </section>
-<div class="back"><a href="/">← Вернуться на главную</a></div>
+</div>
 </main><script src="/account.js" defer></script></body></html>
