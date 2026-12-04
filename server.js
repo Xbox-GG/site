@@ -22,7 +22,10 @@ const pool = new Pool({
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "20kb" }));
-app.use(express.static(path.join(__dirname, "public-root")));
+app.use("/assets", express.static(path.join(__dirname, "public-root")));
+app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
+app.get("/account.html", (_req, res) => res.sendFile(path.join(__dirname, "account.html")));
+app.get("/account.js", (_req, res) => res.sendFile(path.join(__dirname, "account.js")));
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
