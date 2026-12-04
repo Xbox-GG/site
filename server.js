@@ -346,6 +346,19 @@ app.get("/api/admin/users", ...adminOnly, async (req, res) => {
     res.status(500).json({ error: "Не удалось загрузить пользователей." });
   }
 });
+app.get("/api/admin/users/:id/bookings", ...adminOnly, async (req, res) => {
+  try {
+    if (!validId(req.params.id)) return res.status(400).json({ error: "Некорректный ID пользователя." });
+    const result = await pool.query(
+      "SELECT b.id,b.starts_at,b.duration_minutes,b.total_amount,b.status,b.payment_status,c.name AS console_name,g.title AS game_title FROM public.bookings b JOIN public.consoles c ON c.id=b.console_id LEFT JOIN public.games g ON g.id=b.game_id WHERE b.user_id=$1 ORDER BY b.created_at DESC LIMIT 100",
+      [req.params.id]
+    );
+    res.json({ bookings: result.rows });
+  } catch (error) {
+    console.error("Admin user bookings error:", error);
+    res.status(500).json({ error: "Не удалось загрузить историю бронирований." });
+  }
+});
 app.patch("/api/admin/users/:id", ...adminOnly, async (req, res) => {
   const id = Number(req.params.id);
   if (!validId(id)) return res.status(400).json({ error: "Некорректный ID пользователя." });
