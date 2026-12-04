@@ -14,8 +14,6 @@ const jwtSecret = process.env.JWT_SECRET;
 if (!databaseUrl) throw new Error("DATABASE_URL environment variable is required");
 if (!jwtSecret || jwtSecret.length < 32) throw new Error("Set JWT_SECRET to a random string of at least 32 characters");
 
-// pg-connection-string can override the explicit SSL options when sslmode is present.
-// Remove that query parameter and let pg use the TLS settings below.
 const normalizedDatabaseUrl = new URL(databaseUrl);
 normalizedDatabaseUrl.searchParams.delete("sslmode");
 
@@ -27,6 +25,7 @@ const pool = new Pool({
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "20kb" }));
+app.use(require("cookie-parser")());
 app.use("/assets", express.static(path.join(__dirname, "public-root")));
 app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
 app.get("/account.html", (_req, res) => res.sendFile(path.join(__dirname, "account.html")));
@@ -71,8 +70,6 @@ async function requireAuth(req, res, next) {
     return res.status(401).json({ error: "Сессия истекла. Войдите снова." });
   }
 }
-
-app.use(require("cookie-parser")());
 
 app.post("/api/auth/register", authLimiter, async (req, res) => {
   try {
@@ -119,12 +116,50 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
   }
 });
 
-app.post("/api/auth/logout", (req, res) => {
+app.post("/api/auth/logout", (_req, res) => {
   res.clearCookie("xboxgg_session", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" });
   res.json({ ok: true });
 });
 
 app.get("/api/me", requireAuth, (req, res) => res.json({ user: publicUser(req.user) }));
+
+app.patch("/api/me/profile", requireAuth, async (req, res) => {
+  try {
+    const name = String(req.body.name || "").trim();
+    if (name.length < 2 || name.length > 40) {
+      return res.status(400).json({ error: "Имя должно содержать от 2 до 40 символов." });
+    }
+    const result = await pool.query(
+      "UPDATE users SET name = $1 WHERE id = $2 RETURNING id, name, email, role, created_at",
+      [name, req.user.id]
+    );
+    req.user = result.rows[0];
+    return res.json({ user: publicUser(req.user) });
+  } catch (error) {
+    console.error("Profile update error:", error);
+    return res.status(500).json({ error: "Не удалось сохранить профиль." });
+  }
+});
+
+app.patch("/api/me/password", requireAuth, async (req, res) => {
+  try {
+    const currentPassword = String(req.body.currentPassword || "");
+    const newPassword = String(req.body.newPassword || "");
+    const result = await pool.query("SELECT password_hash FROM users WHERE id = $1", [req.user.id]);
+    if (!result.rowCount || !(await bcrypt.compare(currentPassword, result.rows[0].password_hash))) {
+      return res.status(400).json({ error: "Текущий пароль указан неверно." });
+    }
+    if (newPassword.length < 10 || newPassword.length > 128) {
+      return res.status(400).json({ error: "Новый пароль должен содержать от 10 до 128 символов." });
+    }
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await pool.query("UPDATE users SET password_hash = $1 WHERE id = $2", [passwordHash, req.user.id]);
+    return res.json({ ok: true, message: "Пароль успешно изменён." });
+  } catch (error) {
+    console.error("Password update error:", error);
+    return res.status(500).json({ error: "Не удалось изменить пароль." });
+  }
+});
 
 app.get("/health", async (_req, res) => {
   try {
