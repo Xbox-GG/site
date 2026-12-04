@@ -411,6 +411,8 @@ app.patch("/api/admin/settings", ...adminOnly, async (req, res) => {
     const paymentInstructions = cleanText(req.body.paymentInstructions, 2000);
     const step = Number(req.body.bookingStepMinutes);
     if (!timezone || !currency || ![15,30,60].includes(step)) return res.status(400).json({ error: "Проверьте настройки сайта." });
+    try { await pool.query("SELECT NOW() AT TIME ZONE $1", [timezone]); }
+    catch { return res.status(400).json({ error: "Укажите корректный часовой пояс IANA, например Europe/Moscow." }); }
     await pool.query("UPDATE public.site_settings SET timezone=$1,currency=$2,payment_instructions=$3,booking_step_minutes=$4,updated_at=NOW() WHERE id=1", [timezone,currency,paymentInstructions,step]);
     res.json({ ok: true });
   } catch (error) { console.error(error); res.status(500).json({ error: "Не удалось сохранить настройки." }); }
